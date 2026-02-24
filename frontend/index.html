@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>儿童教育故事生成器 · 前端演示</title>
+    <style>
+      :root {
+        --bg: #fff8ea;
+        --card: #ffffff;
+        --primary: #f08b32;
+        --primary-dark: #d96d16;
+        --text: #3f2a1c;
+        --muted: #7a695b;
+        --ok: #2a9d5b;
+        --warn: #c77b00;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        font-family: "PingFang SC", "Microsoft Yahei", Arial, sans-serif;
+        color: var(--text);
+        background: linear-gradient(180deg, #fff9ee 0%, #fff1d7 100%);
+      }
+
+      .container {
+        max-width: 1080px;
+        margin: 24px auto 40px;
+        padding: 0 16px;
+      }
+
+      h1 {
+        margin: 0 0 8px;
+        font-size: 30px;
+      }
+
+      .subtitle {
+        color: var(--muted);
+        margin-bottom: 20px;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: 380px 1fr;
+        gap: 16px;
+      }
+
+      .card {
+        background: var(--card);
+        border: 1px solid #f3ddbb;
+        border-radius: 14px;
+        box-shadow: 0 8px 24px rgba(201, 150, 92, 0.12);
+        padding: 16px;
+      }
+
+      label {
+        display: block;
+        font-weight: 600;
+        margin: 10px 0 6px;
+      }
+
+      input, select, textarea {
+        width: 100%;
+        border: 1px solid #e2c89f;
+        border-radius: 10px;
+        padding: 10px 12px;
+        font-size: 14px;
+        outline: none;
+        background: #fffdfa;
+      }
+
+      input:focus, select:focus, textarea:focus {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(240, 139, 50, 0.14);
+      }
+
+      .row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+
+      .btns {
+        display: flex;
+        gap: 10px;
+        margin-top: 14px;
+        flex-wrap: wrap;
+      }
+
+      button {
+        border: none;
+        border-radius: 10px;
+        padding: 10px 14px;
+        font-size: 14px;
+        cursor: pointer;
+      }
+
+      .primary {
+        background: var(--primary);
+        color: white;
+      }
+
+      .primary:hover { background: var(--primary-dark); }
+
+      .secondary {
+        background: #fbe8cf;
+        color: #8f581f;
+      }
+
+      .hint {
+        margin-top: 10px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .status {
+        margin-top: 10px;
+        font-size: 13px;
+      }
+
+      .status.ok { color: var(--ok); }
+      .status.warn { color: var(--warn); }
+
+      #storyText {
+        min-height: 310px;
+        white-space: pre-wrap;
+        line-height: 1.7;
+      }
+
+      .preview {
+        margin-top: 14px;
+        border: 1px dashed #e6c89f;
+        border-radius: 12px;
+        overflow: hidden;
+        background: #fff8eb;
+      }
+
+      canvas {
+        width: 100%;
+        height: auto;
+        display: block;
+      }
+
+      @media (max-width: 920px) {
+        .grid { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="container">
+      <h1>🎧 儿童教育故事生成器（前端可直接打开）</h1>
+      <p class="subtitle">无需安装依赖，直接双击本文件即可查看交互效果（含语音输入演示与朗读）。</p>
+
+      <section class="grid">
+        <div class="card">
+          <label for="name">小朋友名字</label>
+          <input id="name" value="乐乐" />
+
+          <label for="topic">教育点</label>
+          <input id="topic" value="少吃零食" />
+
+          <div class="row">
+            <div>
+              <label for="grade">年级</label>
+              <select id="grade">
+                <option>一年级</option>
+                <option>二年级</option>
+                <option selected>三年级</option>
+                <option>四年级</option>
+                <option>五年级</option>
+                <option>六年级</option>
+              </select>
+            </div>
+            <div>
+              <label for="minutes">时长（分钟）</label>
+              <input id="minutes" type="number" value="3" min="1" max="8" />
+            </div>
+          </div>
+
+          <label>
+            <input id="withImage" type="checkbox" checked style="width:auto; margin-right: 8px;" />
+            生成绘本风格配图
+          </label>
+
+          <div class="btns">
+            <button id="voiceBtn" class="secondary">🎙️ 语音填充教育点</button>
+            <button id="generateBtn" class="primary">生成故事</button>
+            <button id="speakBtn" class="secondary">🔊 朗读故事</button>
+          </div>
+
+          <div id="status" class="status">准备就绪</div>
+          <p class="hint">语音输入基于浏览器 Web Speech API（需 Chrome/Edge 且允许麦克风）。</p>
+        </div>
+
+        <div class="card">
+          <label>故事文本</label>
+          <div id="storyText">点击“生成故事”后会展示结果。</div>
+
+          <div id="imageWrap" class="preview" style="display:none;">
+            <canvas id="cover" width="1024" height="640"></canvas>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const gradeStyle = {
+        "一年级": "句子短、重复提醒、口语化",
+        "二年级": "句子适中、简单因果",
+        "三年级": "加入心理变化与后果",
+        "四年级": "更完整冲突与转折",
+        "五年级": "加入反思与自我约束",
+        "六年级": "加入规则意识与长期目标"
+      };
+
+      const els = {
+        name: document.getElementById("name"),
+        topic: document.getElementById("topic"),
+        grade: document.getElementById("grade"),
+        minutes: document.getElementById("minutes"),
+        withImage: document.getElementById("withImage"),
+        status: document.getElementById("status"),
+        storyText: document.getElementById("storyText"),
+        imageWrap: document.getElementById("imageWrap"),
+        cover: document.getElementById("cover"),
+        generateBtn: document.getElementById("generateBtn"),
+        speakBtn: document.getElementById("speakBtn"),
+        voiceBtn: document.getElementById("voiceBtn"),
+      };
+
+      function buildStory(name, topic, grade, minutes) {
+        const n = name.trim() || "小朋友";
+        const t = topic.trim() || "自律成长";
+        const m = Math.max(1, Math.min(8, Number(minutes) || 3));
+        const style = gradeStyle[grade] || "语言清晰、积极鼓励";
+        const sections = Math.max(3, Math.min(8, m + 1));
+
+        const chunks = [
+          `在一个阳光暖暖的下午，${n}背着小书包回到家。今天，${n}遇到了一个小挑战：${t}。`
+        ];
+
+        for (let i = 1; i < sections - 1; i += 1) {
+          chunks.push(`第${i}个小片段里，${n}本来想按老习惯来，可是想起老师说过：“每一次小选择，都会让你变成更好的自己。”于是${n}先停下来深呼吸三次，再做更健康的决定。`);
+        }
+
+        chunks.push(`晚上，${n}把今天的变化写进成长记录本：“我可以慢慢做到${t}。”从那天起，ta每天都进步一点点，变成了更自律、更快乐的小朋友。`);
+        chunks.push(`【生成参数】年级=${grade}；建议风格=${style}；目标时长≈${m}分钟。`);
+
+        return chunks.join("\n\n");
+      }
+
+      function drawCover(name, topic) {
+        const canvas = els.cover;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#fff4d6";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = "#ffe8ad";
+        ctx.strokeStyle = "#f0b450";
+        ctx.lineWidth = 6;
+        ctx.fillRect(40, 50, canvas.width - 80, canvas.height - 100);
+        ctx.strokeRect(40, 50, canvas.width - 80, canvas.height - 100);
+
+        ctx.fillStyle = "#ffc8a0";
+        ctx.beginPath();
+        ctx.arc(230, 300, 90, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#b4dcff";
+        ctx.fillRect(420, 220, 320, 180);
+
+        ctx.fillStyle = "#7b4a1f";
+        ctx.font = "bold 52px sans-serif";
+        ctx.fillText("暖心成长故事", 150, 150);
+
+        ctx.font = "34px sans-serif";
+        ctx.fillText(`主角：${name || "小朋友"}`, 150, 500);
+        ctx.fillText(`主题：${topic || "自律成长"}`, 150, 550);
+      }
+
+      function setStatus(msg, kind = "ok") {
+        els.status.textContent = msg;
+        els.status.className = `status ${kind}`;
+      }
+
+      els.generateBtn.addEventListener("click", () => {
+        const story = buildStory(els.name.value, els.topic.value, els.grade.value, els.minutes.value);
+        els.storyText.textContent = story;
+
+        if (els.withImage.checked) {
+          drawCover(els.name.value, els.topic.value);
+          els.imageWrap.style.display = "block";
+        } else {
+          els.imageWrap.style.display = "none";
+        }
+
+        setStatus("✅ 已生成前端演示故事", "ok");
+      });
+
+      els.speakBtn.addEventListener("click", () => {
+        const text = els.storyText.textContent.trim();
+        if (!text || text.includes("点击“生成故事”")) {
+          setStatus("⚠️ 请先生成故事后再朗读", "warn");
+          return;
+        }
+
+        if (!window.speechSynthesis) {
+          setStatus("⚠️ 当前浏览器不支持语音朗读", "warn");
+          return;
+        }
+
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = "zh-CN";
+        utter.rate = 0.95;
+        window.speechSynthesis.speak(utter);
+        setStatus("✅ 正在朗读故事", "ok");
+      });
+
+      els.voiceBtn.addEventListener("click", () => {
+        const API = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!API) {
+          setStatus("⚠️ 当前浏览器不支持语音识别，请使用 Chrome/Edge", "warn");
+          return;
+        }
+
+        const recog = new API();
+        recog.lang = "zh-CN";
+        recog.continuous = false;
+        recog.interimResults = false;
+
+        setStatus("🎙️ 请开始说出教育点…", "ok");
+
+        recog.onresult = (event) => {
+          const text = event.results?.[0]?.[0]?.transcript?.trim() || "";
+          if (text) {
+            els.topic.value = text;
+            setStatus("✅ 已识别并填入教育点", "ok");
+          } else {
+            setStatus("⚠️ 未识别到有效语音", "warn");
+          }
+        };
+
+        recog.onerror = () => {
+          setStatus("⚠️ 语音识别失败，请检查麦克风权限", "warn");
+        };
+
+        recog.start();
+      });
+    </script>
+  </body>
+</html>
