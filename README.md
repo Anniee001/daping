@@ -21,6 +21,25 @@ python app.py
 
 启动后打开终端提示的本地地址（默认 `http://127.0.0.1:7860`）。
 
+
+## 免安装前端演示（直接打开）
+
+如果你希望**立刻看到前端效果**（无需安装 Python 依赖），可直接在浏览器打开：
+
+```bash
+# Linux / macOS
+xdg-open frontend/index.html 2>/dev/null || open frontend/index.html
+
+# 或者直接双击 frontend/index.html
+```
+
+该页面提供：
+- 表单输入（姓名、教育点、年级、时长）
+- 语音输入教育点（浏览器 Web Speech API）
+- 一键生成故事文本
+- 前端绘本风格封面预览
+- 浏览器内置语音朗读
+
 ## 设计说明
 
 ### 1) 故事生成逻辑
@@ -54,6 +73,8 @@ python app.py
 ```text
 .
 ├── app.py
+├── frontend/
+│   └── index.html
 ├── requirements.txt
 └── README.md
 ```
